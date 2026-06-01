@@ -22,13 +22,21 @@ University of Arkansas Division of Agriculture
 Column	Description
 
 Siteyear	Unique trial identifier
+
 TreatmentNumber	Number of each treatment within each site-year
+
 STV	Soil test value (mg/kg)
+
 Rate	Fertilizer nutrient application rate (kg/ha)
+
 Yield	Crop yield (kg/ha)
+
 RY	Relative yield (%)
+
 QP_X95	Fertilizer nutrient rate estimated at 95% predicted maximum yield (kg/ha)
+
 ClassIntervals	Soil test class intervals
+
 
 
 2. Two-Step Calibration Frameworks
