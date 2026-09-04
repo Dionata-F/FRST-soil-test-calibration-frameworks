@@ -380,8 +380,51 @@ ggsave(filename = here("outputs", "QR_M3K.tiff"),
        plot = p2, dpi = 400, width = 5,  height = 5,  units = "in",
        compression = "lzw",  bg = "white")
 
+# 6. Metrics for each quantile that constructed the final curve in the graphic
+rho <- function(u, tau) u * (tau - (u < 0))
 
-# 6. Model performance using cross-validation
+metrics <- lapply(seq_along(fits), function(i) {
+  
+  fit <- fits[[i]]
+  tau <- taus[i]
+  
+  pred <- predict(fit, newdata = STC)
+  resid <- STC$QP_X95 - pred
+  
+  fit_null <- rq(QP_X95 ~ 1, tau = tau, data = STC)
+  null_pred <- rep(coef(fit_null), nrow(STC))
+  
+  data.frame(
+    tau = tau,
+    QuantileLoss = mean(rho(resid, tau)),
+    PseudoR2 = 1 -
+      sum(rho(resid, tau)) /
+      sum(rho(STC$QP_X95 - null_pred, tau)),
+    RMSE = sqrt(mean(resid^2)),
+    RRMSE = sqrt(mean(resid^2)) /
+      mean(STC$QP_X95, na.rm = TRUE) * 100,
+    Coverage = mean(STC$QP_X95 <= pred),
+    Bias = mean(pred - STC$QP_X95))})
+
+metrics <- do.call(rbind, metrics)
+
+param_summary <- lapply(seq_along(fits), function(i) {
+  
+  cf <- coef(fits[[i]])
+  RateMax_est <- RateMax_upper * plogis(cf["theta"])
+  
+  data.frame(
+    tau = taus[i],
+    RateMax = RateMax_est,
+    A = cf["A"],
+    B = cf["B"])})
+
+param_summary <- do.call(rbind, param_summary)
+
+# Obtain results for the fitted model
+results_summary <- merge(param_summary, metrics, by = "tau")
+  
+# 7. Model performance using cross-validation
 # Manually define the same starting A and B values for each quantile used for
 # the model fit earlier
 
@@ -430,7 +473,7 @@ cv_results <- lapply(folds$splits, function(split) {
       Coverage = mean(test$QP_X95 <= pred),
       Bias = mean(pred - test$QP_X95))}) %>% bind_rows()}) %>% bind_rows()
 
-# 7. Cross-validation summary
+# 8. Cross-validation summary
 cv_summary <- cv_results %>%
   group_by(tau) %>%
   summarise(
@@ -441,7 +484,7 @@ cv_summary <- cv_results %>%
     Bias         = mean(Bias, na.rm = TRUE),
     .groups = "drop")
 
-# 8. Download the results
+# 9. Download the results
 write.csv(cv_summary,  here("outputs", "QR_crossvalidation_results_.csv"),
           row.names = FALSE)
 
